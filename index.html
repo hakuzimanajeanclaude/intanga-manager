@@ -74,6 +74,14 @@
       <div class="card"><h3 class="section-title" style="margin-top:0">Districts and stock mapping</h3><p class="hint">One district per line: <b>District,Stock</b>. Stock must be Muhanga or Kayonza.</p>
         <div class="field"><label for="district-settings">District,Stock</label><textarea class="settings-list" id="district-settings"></textarea></div>
         <h3 class="section-title">Breeds · Ubwoko bw'intanga</h3><p class="hint">One breed per line.</p><div class="field"><label for="breed-settings">Breed list</label><textarea class="settings-list" id="breed-settings"></textarea></div><button class="button full" id="save-settings" type="button">Save settings · Bika</button></div>
+      <div class="card"><h3 class="section-title" style="margin-top:0">Zipline semen stock</h3><p class="hint">Track opening stock and each new delivery by Zipline location and breed. Delivered requests automatically count as stock out.</p>
+        <div class="form-grid"><div class="field"><label for="inventory-stock">Zipline stock</label><select id="inventory-stock"><option value="Muhanga">Zipline Muhanga</option><option value="Kayonza">Zipline Kayonza</option></select></div>
+          <div class="field"><label for="inventory-breed">Breed</label><select id="inventory-breed"></select></div>
+          <div class="field"><label for="opening-stock">Opening stock doses</label><input id="opening-stock" type="number" min="0" step="1" value="0"></div>
+          <div class="field" style="align-self:end"><button class="button full" id="save-opening-stock" type="button">Set opening stock</button></div>
+          <div class="field"><label for="stock-delivery">New delivery doses</label><input id="stock-delivery" type="number" min="1" step="1" value="1"></div>
+          <div class="field" style="align-self:end"><button class="button secondary full" id="add-stock-delivery" type="button">Add new delivery</button></div></div>
+        <div id="inventory-settings-summary"></div></div>
       <div class="card"><h3 class="section-title" style="margin-top:0">Data backup · Kubika amakuru</h3><p class="hint">Your data stays on this device. Export a backup regularly before changing phones.</p>
         <div class="actions"><button class="button" id="export-json" type="button">Export backup JSON</button><label class="file-label">Import backup JSON<input id="import-json" type="file" accept="application/json,.json"></label><button class="button secondary" id="export-csv" type="button">Export CSV for Excel</button></div></div>
       <div class="card"><h3 class="section-title" style="margin-top:0">Old data</h3><p class="hint">Remove requests older than 365 days. This cannot be undone.</p><button class="button danger" id="clear-old" type="button">Clear old data</button></div>
@@ -92,12 +100,30 @@
     const stockNames = { Muhanga:'Zipline Muhanga', Kayonza:'Zipline Kayonza' };
     const $ = (id) => document.getElementById(id);
     let data, toastTimer;
-    function freshData(){return {version:1,requests:[],settings:{stockMap:{...defaultStockMap},breeds:[...defaultBreeds]}}}
+    function freshInventory(){return {Muhanga:Object.create(null),Kayonza:Object.create(null)}}
+    function normalizeInventory(value,requests=[]){
+      const inventory=freshInventory();
+      for(const stock of Object.keys(stockNames)){
+        const breeds=value?.[stock];
+        if(!breeds||typeof breeds!=='object'||Array.isArray(breeds))continue;
+        for(const [breed,amounts] of Object.entries(breeds)){
+          if(!breed||!amounts||typeof amounts!=='object'||Array.isArray(amounts))continue;
+          const opening=Number(amounts.opening),received=Number(amounts.received),out=Number(amounts.out);
+          inventory[stock][breed]={opening:Number.isSafeInteger(opening)&&opening>=0?opening:0,received:Number.isSafeInteger(received)&&received>=0?received:0,out:Number.isSafeInteger(out)&&out>=0?out:0};
+        }
+      }
+      if(!value)for(const request of requests)if(request.status==='Delivered'&&request.breed){
+        const stock=request.stock==='Kayonza'?'Kayonza':'Muhanga',amounts=inventory[stock][request.breed]||{opening:0,received:0,out:0};amounts.out+=(Number(request.quantity)||0);inventory[stock][request.breed]=amounts;
+      }
+      return inventory;
+    }
+    function freshData(){return {version:1,requests:[],inventory:freshInventory(),settings:{stockMap:{...defaultStockMap},breeds:[...defaultBreeds]}}}
     function loadData(){
       try{
         const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return freshData();
         const parsed=JSON.parse(raw);if(!parsed||!Array.isArray(parsed.requests))throw new Error('Stored data is not valid.');
-        return {version:1,requests:parsed.requests.filter(r=>r&&typeof r.id==='string').map(r=>({...r,status:statuses.includes(r.status)?r.status:'New',stock:r.stock==='Kayonza'?'Kayonza':'Muhanga'})),
+        const requests=parsed.requests.filter(r=>r&&typeof r.id==='string').map(r=>({...r,status:statuses.includes(r.status)?r.status:'New',stock:r.stock==='Kayonza'?'Kayonza':'Muhanga'})),inventory=normalizeInventory(parsed.inventory,requests);
+        return {version:1,requests,inventory,
           settings:{stockMap:parsed.settings?.stockMap&&typeof parsed.settings.stockMap==='object'?parsed.settings.stockMap:{...defaultStockMap},breeds:Array.isArray(parsed.settings?.breeds)&&parsed.settings.breeds.length?parsed.settings.breeds:[...defaultBreeds]}};
       }catch(error){alert('Saved data could not be read. Your original browser data has not been changed. '+error.message);return freshData()}
     }
@@ -129,6 +155,53 @@
       updateAssignment();
     }
     function updateAssignment(){const stock=stockFor($('district').value);$('assignment-preview').textContent=stock?`Assigned stock · Ububiko: ${stockNames[stock]||stock}`:'Choose a district to see the assigned stock.'}
+    function inventoryBreeds(){
+      return [...new Set([...data.settings.breeds,...Object.values(data.inventory).flatMap(Object.keys),...data.requests.map(r=>r.breed).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+    }
+    function stockInFor(stock,breed){
+      const amounts=data.inventory[stock]?.[breed];return (Number(amounts?.opening)||0)+(Number(amounts?.received)||0);
+    }
+    function stockOutFor(stock,breed){
+      return Number(data.inventory[stock]?.[breed]?.out)||0;
+    }
+    function stockBalanceFor(stock,breed){
+      return stockInFor(stock,breed)-stockOutFor(stock,breed);
+    }
+    function adjustStockOut(stock,breed,quantity){
+      const current=data.inventory[stock][breed]||{opening:0,received:0,out:0};
+      current.out=Math.max(0,(Number(current.out)||0)+quantity);data.inventory[stock][breed]=current;
+    }
+    function inventoryRows(){
+      return Object.keys(stockNames).flatMap(stock=>inventoryBreeds().map(breed=>{
+        const opening=Number(data.inventory[stock]?.[breed]?.opening)||0,received=Number(data.inventory[stock]?.[breed]?.received)||0;
+        const stockOut=stockOutFor(stock,breed);
+        return {stock,breed,opening,received,stockIn:opening+received,stockOut,remaining:opening+received-stockOut};
+      }));
+    }
+    function renderInventoryOptions(){
+      const selected=$('inventory-breed').value,breeds=inventoryBreeds();
+      $('inventory-breed').innerHTML=breeds.map(breed=>`<option value="${escapeHtml(breed)}">${escapeHtml(breed)}</option>`).join('');
+      if(breeds.includes(selected))$('inventory-breed').value=selected;
+    }
+    function renderInventorySettings(){
+      renderInventoryOptions();
+      const stock=$('inventory-stock').value,breed=$('inventory-breed').value;
+      $('opening-stock').value=String(data.inventory[stock]?.[breed]?.opening||0);
+      const rows=inventoryRows();
+      const trackedBreeds=new Set(rows.filter(row=>row.stockIn||row.stockOut).map(row=>row.breed)),trackedRows=rows.filter(row=>trackedBreeds.has(row.breed));
+      $('inventory-settings-summary').innerHTML=`<h4>Current balances</h4>${trackedRows.length?`<div class="request-info">${trackedRows.map(row=>`${escapeHtml(stockNames[row.stock])} · ${escapeHtml(row.breed)}: opening ${row.opening} + deliveries ${row.received} − delivered ${row.stockOut} = <b>${row.remaining} remaining</b>`).join('<br>')}</div>`:'<p class="hint">No stock recorded yet. Enter opening stock or add a delivery.</p>'}`;
+    }
+    function updateInventoryStock(action){
+      const stock=$('inventory-stock').value,breed=$('inventory-breed').value,raw=$(action==='opening'?'opening-stock':'stock-delivery').value,quantity=Number(raw);
+      if(!breed||!Number.isSafeInteger(quantity)||quantity<(action==='opening'?0:1)){
+        alert(action==='opening'?'Enter an opening stock quantity of zero or more.':'Enter a delivery quantity of at least one dose.');return;
+      }
+      const current=data.inventory[stock][breed]||{opening:0,received:0,out:0};
+      if(action==='opening'&&quantity<Math.max(0,current.out-current.received)){alert(`Opening stock cannot be less than the ${Math.max(0,current.out-current.received)} doses already delivered.`);return}
+      if(action==='delivery'&&!Number.isSafeInteger(current.received+quantity)){alert('The delivery quantity is too large.');return}
+      data.inventory[stock][breed]=action==='opening'?{...current,opening:quantity}:{...current,received:current.received+quantity};
+      saveData();renderInventorySettings();renderAll();showToast(action==='opening'?'Opening stock saved.':'Stock delivery added.');
+    }
     function totalsFor(requests){
       return {total:requests.length,Muhanga:requests.filter(r=>r.stock==='Muhanga').length,Kayonza:requests.filter(r=>r.stock==='Kayonza').length,
         delivered:requests.filter(r=>['Delivered','Paid'].includes(r.status)).length,pending:requests.filter(r=>['New','Forwarded'].includes(r.status)).length,
@@ -269,10 +342,11 @@
     }
     function formToRequest(existing){
       const district=$('district').value;
+      const payment=$('payment').value,paidAt=payment==='Paid'?(existing?.payment==='Paid'&&existing.paidAt?existing.paidAt:new Date().toISOString()):'';
       return {...(existing||{}),id:existing?.id||newId(),name:$('client-name').value.trim(),phone:$('client-phone').value.trim(),district,sector:$('sector').value.trim(),cell:$('cell').value.trim(),village:$('village').value.trim(),
         vetName:$('vet-name').value.trim(),vetPhone:$('vet-phone').value.trim(),deliveryLocation:$('delivery-location').value.trim(),pigEarTags:$('pig-ear-tags').value.trim(),stock:stockFor(district),
-        breed:$('breed').value,quantity:Number($('quantity').value),dateNeeded:$('needed-date').value,timeNeeded:$('needed-time').value,payment:$('payment').value,
-        amountPaid:$('payment').value==='Paid'?PAID_AMOUNT_RWF:0,note:$('note').value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),status:existing?.status||'New'};
+        breed:$('breed').value,quantity:Number($('quantity').value),dateNeeded:$('needed-date').value,timeNeeded:$('needed-time').value,payment,
+        paidAt,amountPaid:payment==='Paid'?PAID_AMOUNT_RWF:0,note:$('note').value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),status:existing?.status||'New'};
     }
     function validPhone(phone){return /^(?:(?:\+?250)|0)?7\d{8}$/.test(phone.replace(/[\s()-]/g,''))}
     function handleSubmit(event){
@@ -280,8 +354,13 @@
       if(phone&&!validPhone(phone)){alert('Enter a valid Rwanda mobile number, for example 0781234567 or +250781234567.');$('client-phone').focus();return}
       if(!stockFor(district)){alert('Choose a district that has a stock mapping in Settings.');return}
       const existing=data.requests.find(r=>r.id===$('request-id').value),candidate=formToRequest(existing);
+      if(existing?.status==='Delivered'){
+        const available=stockBalanceFor(candidate.stock,candidate.breed)+(existing.stock===candidate.stock&&existing.breed===candidate.breed?(Number(existing.quantity)||0):0);
+        if(candidate.quantity>available){alert(`Not enough ${candidate.breed} stock at ${stockNames[candidate.stock]||candidate.stock}. Remaining before this delivered request: ${available} doses.`);return}
+      }
       const duplicate=phone&&data.requests.some(r=>r.id!==candidate.id&&normalizePhone(r.phone)===normalizePhone(phone)&&r.dateNeeded===candidate.dateNeeded);
       if(duplicate&&!confirm('This phone already has a request for the same needed date. Save another request anyway?'))return;
+      if(existing?.status==='Delivered'){adjustStockOut(existing.stock,existing.breed,-(Number(existing.quantity)||0));adjustStockOut(candidate.stock,candidate.breed,candidate.quantity)}
       if(existing)data.requests=data.requests.map(r=>r.id===existing.id?candidate:r);else data.requests.push(candidate);
       saveData();resetForm();renderAll();showToast(existing?'Request updated.':'Request saved.');pageTo('requests');
     }
@@ -292,7 +371,13 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(message)}`,'_blank','noopener');showToast('Choose the correct Zipline WhatsApp group manually.');
     }
     function setStatus(id,status){
-      const r=data.requests.find(x=>x.id===id);if(!r||!statuses.includes(status))return;r.status=status;if(status==='Paid'){r.payment='Paid';r.amountPaid=PAID_AMOUNT_RWF}
+      const r=data.requests.find(x=>x.id===id);if(!r||!statuses.includes(status))return;
+      if(status==='Delivered'&&r.status!=='Delivered'){
+        const available=stockBalanceFor(r.stock,r.breed);
+        if((Number(r.quantity)||0)>available){alert(`Not enough ${r.breed} stock at ${stockNames[r.stock]||r.stock}. Remaining: ${available} doses. Add an opening balance or stock delivery in Settings.`);renderRequests();return}
+        adjustStockOut(r.stock,r.breed,Number(r.quantity)||0);
+      }else if(r.status==='Delivered'&&status!=='Delivered')adjustStockOut(r.stock,r.breed,-(Number(r.quantity)||0));
+      r.status=status;if(status==='Paid'){r.payment='Paid';r.paidAt=r.paidAt||new Date().toISOString();r.amountPaid=PAID_AMOUNT_RWF}
       saveData();renderAll();showToast(`Status changed to ${status}.`);
     }
     function deleteRequest(id){
@@ -301,14 +386,15 @@
     }
     function requestsForDate(date){return data.requests.filter(r=>dayKeyForTimestamp(r.createdAt)===date)}
     function makeReport(date){
-      const requests=requestsForDate(date).sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||'')),t=totalsFor(requests);
-      return [`RAPORO ${formatDate(date)}`,`Zipline Muhanga: ${t.Muhanga}`,`Zipline Kayonza: ${t.Kayonza}`,`Money collected: ${t.money} RWF`,'',...requests.map((r,i)=>`${i+1}. ${stockNames[r.stock]||r.stock} · ${r.status} · ${r.name}${r.phone?` · ${r.phone}`:''} · ${r.district}${r.sector?`, ${r.sector}`:''}${r.cell?`, ${r.cell}`:''}${r.village?`, ${r.village}`:''}${r.pigEarTags?` · Amaherena: ${r.pigEarTags}`:''}${r.vetName?` · Vet: ${r.vetName}${r.vetPhone?` ${r.vetPhone}`:''}`:''}${r.deliveryLocation?` · Delivery: ${r.deliveryLocation}`:''} · ${r.timeNeeded||''}${r.payment==='Paid'?` · ${PAID_AMOUNT_RWF} RWF paid`:''}`)].join('\n');
+      const money=data.requests.filter(r=>r.payment==='Paid'&&dayKeyForTimestamp(r.paidAt||r.createdAt)===date).length*PAID_AMOUNT_RWF,rows=inventoryRows(),trackedBreeds=new Set(rows.filter(row=>row.stockIn||row.stockOut).map(row=>row.breed));
+      const stockLines=[...trackedBreeds].sort((a,b)=>a.localeCompare(b)).flatMap(breed=>rows.filter(row=>row.breed===breed).map(row=>`${stockNames[row.stock]} · ${breed}: stock-in ${row.stockIn} doses, stock-out ${row.stockOut} doses, remaining ${row.remaining} doses`));
+      return [`RAPORO ${formatDate(date)}`,'Current semen stock',...(stockLines.length?stockLines:['No stock recorded. Enter opening stock or add a delivery in Settings.']),`Money collected: ${money} RWF`].join('\n');
     }
     function renderReport(){if(!$('report-date').value)$('report-date').value=todayKey();$('report-output').textContent=makeReport($('report-date').value)}
     function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
     function csvCell(value){return `"${String(value??'').replace(/"/g,'""')}"`}
-    function exportCsv(){const fields=['id','createdAt','name','phone','district','sector','cell','village','vetName','vetPhone','stock','breed','quantity','dateNeeded','timeNeeded','deliveryLocation','pigEarTags','payment','amountPaid','status','forwardedAt','note'];const csv=[fields.map(csvCell).join(','),...data.requests.map(r=>fields.map(f=>csvCell(r[f])).join(','))].join('\r\n');downloadFile('intanga-requests.csv','\ufeff'+csv,'text/csv;charset=utf-8')}
-    function renderSettings(){$('district-settings').value=Object.entries(data.settings.stockMap).map(([district,stock])=>`${district},${stock}`).join('\n');$('breed-settings').value=data.settings.breeds.join('\n')}
+    function exportCsv(){const fields=['id','createdAt','name','phone','district','sector','cell','village','vetName','vetPhone','stock','breed','quantity','dateNeeded','timeNeeded','deliveryLocation','pigEarTags','payment','paidAt','amountPaid','status','forwardedAt','note'];const csv=[fields.map(csvCell).join(','),...data.requests.map(r=>fields.map(f=>csvCell(r[f])).join(','))].join('\r\n');downloadFile('intanga-requests.csv','\ufeff'+csv,'text/csv;charset=utf-8')}
+    function renderSettings(){$('district-settings').value=Object.entries(data.settings.stockMap).map(([district,stock])=>`${district},${stock}`).join('\n');$('breed-settings').value=data.settings.breeds.join('\n');renderInventorySettings()}
     function saveSettings(){
       const stockMap={};
       for(const line of $('district-settings').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
@@ -327,7 +413,7 @@
           const parsed=JSON.parse(reader.result);
           if(!parsed||!Array.isArray(parsed.requests)||!parsed.settings||!parsed.settings.stockMap||!Array.isArray(parsed.settings.breeds))throw new Error('This file is not a valid Intanga Manager backup.');
           if(!confirm(`Import ${parsed.requests.length} requests? This will replace data on this device.`))return;
-          data={version:1,requests:parsed.requests,settings:parsed.settings};saveData();renderOptions();renderSettings();renderAll();showToast('Backup imported.');
+          data={version:1,requests:parsed.requests,inventory:normalizeInventory(parsed.inventory,parsed.requests),settings:parsed.settings};saveData();renderOptions();renderSettings();renderAll();showToast('Backup imported.');
         }catch(error){alert('Could not import backup: '+error.message)}finally{$('import-json').value=''}
       };
       reader.onerror=()=>alert('Could not read the selected backup file.');reader.readAsText(file);
@@ -344,6 +430,8 @@
     document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>pageTo(button.dataset.go)));
     $('district').addEventListener('change',updateAssignment);$('request-form').addEventListener('submit',handleSubmit);
     $('payment').addEventListener('change',syncPaidAmount);
+    $('inventory-stock').addEventListener('change',renderInventorySettings);$('inventory-breed').addEventListener('change',renderInventorySettings);
+    $('save-opening-stock').addEventListener('click',()=>updateInventoryStock('opening'));$('add-stock-delivery').addEventListener('click',()=>updateInventoryStock('delivery'));
     $('parse-message').addEventListener('click',applyRequestMessage);$('clear-message').addEventListener('click',()=>{$('request-message').value='';$('parse-feedback').textContent=''});
     $('cancel-edit').addEventListener('click',()=>{resetForm();pageTo('requests')});
     ['search','date-filter','stock-filter','status-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',renderRequests));
