@@ -19,7 +19,9 @@ Calling and WhatsApp forwarding need connectivity and the relevant phone apps. F
 
 ## Paste a client request
 
-On **New request**, paste the client's labeled message into the request-message box and choose **Find client and fill details**. The app reads the farmer name and phone, district, sector, cell, village, vet/inseminator name and phone, semen type, delivery location, and arrival time. It can reuse saved details when the phone number or client name matches an existing record. Review the filled form before saving; the needed date defaults to today and the dose quantity defaults to one. The request card offers **Copy Zipline message** as well as WhatsApp forwarding.
+On **New request**, paste the full message into the request-message box and choose **Parse message into fields**. It recognizes common labels including `Farmer name` (also `Fatmer name`), `Phone number`, `District`, `Sector`, `Cell`, `Village`, `Breed`, `Vet name`, `Vet telphone`, `Aho ufatira`, `Isaha`, and `Amaherena`. A breed line such as `dose 1 ya large white` fills both dose count and breed; `07h30 PM` is converted to 19:30. It can reuse saved client details when the phone number or name matches an existing record. A client phone may be left blank. Review the filled form, add any missing required details, and tap **Save request**; parsing does not save until you confirm. The needed date defaults to today, and the request card's **Copy Zipline message**, WhatsApp forward, reports, and CSV export include pig ear tags.
+
+After an app update, open the site while online and reload it once to refresh the offline app cache.
 
 ## Change districts and breeds
 
