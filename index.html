@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#128c7e">
+  <meta name="description" content="Offline semen order and daily report manager for Rwanda.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+  <title>Intanga Manager</title>
+  <style>
+    :root{color-scheme:light;--green:#128c7e;--dark:#096b60;--pale:#e8f5f2;--ink:#183330;--muted:#647773;--line:#dce8e5;--bg:#f3f7f6;--danger:#b42318;--shadow:0 5px 18px #123c350b}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+    .topbar{position:sticky;z-index:3;top:0;display:flex;align-items:center;gap:12px;padding:14px max(16px,calc((100% - 760px)/2));background:var(--green);color:white;box-shadow:0 2px 8px #0a514a30}.brand-mark{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:13px;background:#ffffff22;font-size:22px}.topbar h1{margin:0;font-size:19px;line-height:1.15}.topbar small{opacity:.88}
+    main{width:min(100% - 28px,720px);min-height:calc(100dvh - 147px);margin:18px auto 110px}.page{display:none}.page.active{display:block}.page-heading{margin:4px 2px 16px}.page-heading h2{margin:0;font-size:23px}.page-heading p{margin:4px 0 0;color:var(--muted);font-size:14px}
+    .card{margin:12px 0;padding:17px;border:1px solid var(--line);border-radius:18px;background:white;box-shadow:var(--shadow)}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{min-height:100px;padding:14px;border:1px solid var(--line);border-radius:16px;background:white;box-shadow:var(--shadow)}.stat .label{color:var(--muted);font-size:13px}.stat strong{display:block;margin-top:6px;font-size:27px;line-height:1.05}.stat.green{background:var(--pale);border-color:#cde7e1}.stat.red strong{color:var(--danger)}.section-title{margin:20px 2px 8px;font-size:17px}
+    .quick-row,.actions,.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border:0;border-radius:12px;background:var(--green);color:white;font-weight:700;text-decoration:none}.button:hover{background:var(--dark)}.button.secondary{border:1px solid var(--line);background:white;color:var(--ink)}.button.secondary:hover{background:var(--pale)}.button.danger{background:#fff0ef;color:var(--danger)}.button.small{min-height:38px;padding:8px 11px;font-size:14px}.button.full{width:100%}
+    .bottom-nav{position:fixed;z-index:4;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fffffff2;backdrop-filter:blur(12px)}.nav-btn{display:grid;min-height:56px;justify-items:center;align-content:center;gap:1px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:11px;font-weight:650}.nav-btn .icon{font-size:20px;line-height:1.1}.nav-btn.active{background:var(--pale);color:var(--dark)}
+    .field{margin:13px 0}label{display:block;margin-bottom:5px;font-size:14px;font-weight:700}input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd9d6;border-radius:11px;background:white;color:var(--ink)}textarea{min-height:90px;resize:vertical}input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #55b8a8;outline-offset:2px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.span-2{grid-column:span 2}.hint{margin:6px 0 0;color:var(--muted);font-size:13px}.assigned{padding:11px 13px;border:1px solid #b8ddd4;border-radius:12px;background:var(--pale);font-weight:700}
+    .filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.filters input:first-child{grid-column:span 2}.request-card{padding:15px}.request-top{display:flex;justify-content:space-between;gap:10px}.request-top h3{margin:0;font-size:17px}.request-info{margin:6px 0 12px;color:#435b56;font-size:14px;overflow-wrap:anywhere}.badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:#eef2f1;color:#344b47;font-size:12px;font-weight:750;white-space:nowrap}.badge.stock{background:#e3f3ef;color:#0c675c}.badge.problem,.badge.cancelled{background:#fff0ef;color:#9c241b}.badge.delivered,.badge.paid{background:#e9f4e3;color:#3c7027}.actions{margin-top:10px}.actions .button{flex:1 1 auto}.empty{padding:28px 16px;text-align:center;color:var(--muted)}.empty-icon{font-size:32px}
+    .client-row{display:block;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left}.client-row:last-child{border-bottom:0}.client-row strong{display:block;font-size:16px}.client-row span{color:var(--muted);font-size:14px}.report-output{min-height:220px;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}.notice{margin:10px 0;padding:11px 13px;border-radius:11px;background:#fff7df;color:#684d00;font-size:13px}.settings-list{min-height:120px;font-family:ui-monospace,monospace;font-size:14px}.file-label{display:inline-flex;min-height:44px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:white;font-weight:700;cursor:pointer}.file-label input{display:none}.toast{position:fixed;z-index:8;right:14px;bottom:90px;left:14px;display:none;max-width:700px;margin:auto;padding:13px 16px;border-radius:13px;background:#173a35;color:white;box-shadow:var(--shadow)}.toast.show{display:block}dialog{width:min(92vw,430px);padding:20px;border:0;border-radius:18px;box-shadow:0 16px 50px #122c2870}dialog::backdrop{background:#102a27a8}dialog h3{margin:0 0 6px}
+    @media(min-width:600px){main{margin-top:26px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{min-height:108px}}@media(max-width:380px){.nav-btn{font-size:10px}.button.small{padding-inline:8px}.form-grid{grid-template-columns:1fr}.span-2{grid-column:auto}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="brand-mark" aria-hidden="true">🐄</div><div><h1>Intanga Manager</h1><small>Gucunga intanga · Rwanda</small></div></header>
+  <main>
+    <section class="page active" id="page-dashboard" aria-labelledby="dashboard-title">
+      <div class="page-heading"><h2 id="dashboard-title">Dashboard</h2><p id="today-label"></p></div><div class="stats" id="today-stats"></div>
+      <h3 class="section-title">This week · Iki cyumweru</h3><div class="card inline" id="week-stats"></div>
+      <h3 class="section-title">This month · Uku kwezi</h3><div class="card inline" id="month-stats"></div>
+      <h3 class="section-title">Quick actions · Byihuse</h3><div class="quick-row"><button class="button" type="button" data-go="new">＋ New request</button><button class="button secondary" type="button" data-go="report">☷ Night report</button></div>
+      <div class="card" id="recent-box"></div>
+    </section>
+    <section class="page" id="page-new" aria-labelledby="new-title">
+      <div class="page-heading"><h2 id="new-title">New request · Icyifuzo gishya</h2><p>Fields with * are required.</p></div>
+      <form class="card" id="request-form"><input type="hidden" id="request-id"><div class="form-grid">
+        <div class="field"><label for="client-name">Client name *</label><input id="client-name" required maxlength="100" autocomplete="name"></div>
+        <div class="field"><label for="client-phone">Phone number *</label><input id="client-phone" required inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX"></div>
+        <div class="field"><label for="district">District *</label><select id="district" required></select></div>
+        <div class="field"><label for="sector">Sector / Village · Umurenge / Umudugudu</label><input id="sector" maxlength="100"></div>
+        <div class="field"><label for="breed">Breed · Ubwoko</label><select id="breed"></select></div>
+        <div class="field"><label for="quantity">Quantity doses · Ingano</label><input id="quantity" type="number" min="1" step="1" value="1" required></div>
+        <div class="field"><label for="needed-date">Date needed · Itariki</label><input id="needed-date" type="date" required></div>
+        <div class="field"><label for="needed-time">Time needed · Isaha</label><input id="needed-time" type="time" required></div>
+        <div class="field"><label for="payment">Payment · Yishyuye?</label><select id="payment"><option value="Not paid">Not paid · Ntiyishyura</option><option value="Paid">Paid · Yishyuye</option></select></div>
+        <div class="field span-2"><label for="amount-paid">Amount paid · Amafaranga (RWF)</label><input id="amount-paid" type="number" min="0" step="1" value="0"></div>
+        <div class="field span-2"><label for="note">Note · Icyitonderwa</label><textarea id="note" maxlength="500"></textarea></div>
+      </div><div class="field"><div class="assigned" id="assignment-preview">Choose a district to see the assigned stock.</div></div>
+      <button class="button full" type="submit" id="save-request">Save request · Bika</button><button class="button secondary full" type="button" id="cancel-edit" hidden>Cancel edit</button></form>
+    </section>
+    <section class="page" id="page-requests" aria-labelledby="requests-title">
+      <div class="page-heading"><h2 id="requests-title">Requests · Ibyifuzo</h2><p id="request-count"></p></div>
+      <div class="card"><div class="filters"><input id="search" type="search" placeholder="Search name, phone, district" aria-label="Search requests">
+        <select id="date-filter" aria-label="Date filter"><option value="today">Today · Uyu munsi</option><option value="all">All dates · Amatariki yose</option></select>
+        <select id="stock-filter" aria-label="Stock filter"><option value="all">All stock</option><option value="Muhanga">Zipline Muhanga</option><option value="Kayonza">Zipline Kayonza</option></select>
+        <select id="status-filter" aria-label="Status filter"></select></div></div>
+      <div id="request-list"></div><div class="card" id="clients-box"><h3 class="section-title" style="margin-top:0">Clients · Abakiriya</h3><div id="client-list"></div></div>
+    </section>
+    <section class="page" id="page-report" aria-labelledby="report-title">
+      <div class="page-heading"><h2 id="report-title">Night report · Raporo</h2><p>Choose the date to prepare a report for your boss.</p></div>
+      <div class="card"><div class="field"><label for="report-date">Report date · Itariki ya raporo</label><input type="date" id="report-date"></div><div class="notice">Check the list, then copy, send via WhatsApp, or download.</div><pre class="report-output" id="report-output"></pre>
+        <div class="actions"><button class="button" id="copy-report" type="button">Copy report</button><button class="button secondary" id="send-report" type="button">Send via WhatsApp</button><button class="button secondary" id="download-report" type="button">Download .txt</button></div></div>
+    </section>
+    <section class="page" id="page-settings" aria-labelledby="settings-title">
+      <div class="page-heading"><h2 id="settings-title">Settings · Igenamiterere</h2><p>Update your district stock map, breeds, and backups.</p></div>
+      <div class="card"><h3 class="section-title" style="margin-top:0">Districts and stock mapping</h3><p class="hint">One district per line: <b>District,Stock</b>. Stock must be Muhanga or Kayonza.</p>
+        <div class="field"><label for="district-settings">District,Stock</label><textarea class="settings-list" id="district-settings"></textarea></div>
+        <h3 class="section-title">Breeds · Ubwoko bw'intanga</h3><p class="hint">One breed per line.</p><div class="field"><label for="breed-settings">Breed list</label><textarea class="settings-list" id="breed-settings"></textarea></div><button class="button full" id="save-settings" type="button">Save settings · Bika</button></div>
+      <div class="card"><h3 class="section-title" style="margin-top:0">Data backup · Kubika amakuru</h3><p class="hint">Your data stays on this device. Export a backup regularly before changing phones.</p>
+        <div class="actions"><button class="button" id="export-json" type="button">Export backup JSON</button><label class="file-label">Import backup JSON<input id="import-json" type="file" accept="application/json,.json"></label><button class="button secondary" id="export-csv" type="button">Export CSV for Excel</button></div></div>
+      <div class="card"><h3 class="section-title" style="margin-top:0">Old data</h3><p class="hint">Remove requests older than 365 days. This cannot be undone.</p><button class="button danger" id="clear-old" type="button">Clear old data</button></div>
+    </section>
+  </main>
+  <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-btn active" data-page="dashboard"><span class="icon">⌂</span>Dashboard</button><button class="nav-btn" data-page="new"><span class="icon">＋</span>New</button><button class="nav-btn" data-page="requests"><span class="icon">▤</span>Requests</button><button class="nav-btn" data-page="report"><span class="icon">☷</span>Report</button><button class="nav-btn" data-page="settings"><span class="icon">⚙</span>Settings</button></nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div><dialog id="client-dialog"><h3 id="client-dialog-title"></h3><div id="client-dialog-body"></div><form method="dialog"><button class="button full">Close</button></form></dialog>
+  <script>
+    'use strict';
+    const STORAGE_KEY = 'intanga_v1';
+    const statuses = ['New', 'Forwarded', 'Delivered', 'Paid', 'Problem', 'Cancelled'];
+    // Edit defaults here; district-to-stock routing and available breeds are configurable in Settings too.
+    const defaultStockMap = { Muhanga:'Muhanga',Kamonyi:'Muhanga',Ruhango:'Muhanga',Nyanza:'Muhanga',Karongi:'Muhanga',Kayonza:'Kayonza',Rwamagana:'Kayonza',Ngoma:'Kayonza',Gatsibo:'Kayonza',Kirehe:'Kayonza',Bugesera:'Kayonza' };
+    const defaultBreeds = ['Large White','Landrace','Pietrain','Duroc','Other'];
+    const stockNames = { Muhanga:'Zipline Muhanga', Kayonza:'Zipline Kayonza' };
+    const $ = (id) => document.getElementById(id);
+    let data, toastTimer;
+    function freshData(){return {version:1,requests:[],settings:{stockMap:{...defaultStockMap},breeds:[...defaultBreeds]}}}
+    function loadData(){
+      try{
+        const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return freshData();
+        const parsed=JSON.parse(raw);if(!parsed||!Array.isArray(parsed.requests))throw new Error('Stored data is not valid.');
+        return {version:1,requests:parsed.requests.filter(r=>r&&typeof r.id==='string').map(r=>({...r,status:statuses.includes(r.status)?r.status:'New',stock:r.stock==='Kayonza'?'Kayonza':'Muhanga'})),
+          settings:{stockMap:parsed.settings?.stockMap&&typeof parsed.settings.stockMap==='object'?parsed.settings.stockMap:{...defaultStockMap},breeds:Array.isArray(parsed.settings?.breeds)&&parsed.settings.breeds.length?parsed.settings.breeds:[...defaultBreeds]}};
+      }catch(error){alert('Saved data could not be read. Your original browser data has not been changed. '+error.message);return freshData()}
+    }
+    function saveData(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data))}catch(error){alert('Could not save data on this device: '+error.message);throw error}}
+    function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function kigaliParts(date=new Date()){return Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Kigali',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).map(p=>[p.type,p.value]))}
+    function todayKey(){const p=kigaliParts();return `${p.year}-${p.month}-${p.day}`}
+    function todayKeyFromDate(date){const p=kigaliParts(date);return `${p.year}-${p.month}-${p.day}`}
+    function formatDate(key){if(!key)return '—';const [y,m,d]=key.split('-');return `${d}/${m}/${y}`}
+    function dateOfRequest(r){return r.dateNeeded||(r.createdAt?r.createdAt.slice(0,10):'')}
+    function newId(){return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`}
+    function showToast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2800)}
+    function stockFor(district){return data.settings.stockMap[district]||''}
+    function pageTo(page){
+      document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id===`page-${page}`));
+      document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
+      if(page==='new')$('client-name').focus({preventScroll:true});
+      if(page==='requests'){renderRequests();renderClients()}if(page==='dashboard')renderDashboard();if(page==='report')renderReport();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+    function renderOptions(){
+      const districts=Object.keys(data.settings.stockMap).sort((a,b)=>a.localeCompare(b)), oldDistrict=$('district').value;
+      $('district').innerHTML='<option value="">Choose district</option>'+districts.map(d=>`<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      if(districts.includes(oldDistrict))$('district').value=oldDistrict;
+      const oldBreed=$('breed').value;
+      $('breed').innerHTML=data.settings.breeds.map(b=>`<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      if(data.settings.breeds.includes(oldBreed))$('breed').value=oldBreed;
+      $('status-filter').innerHTML='<option value="all">All status</option>'+statuses.map(s=>`<option>${s}</option>`).join('');
+      updateAssignment();
+    }
+    function updateAssignment(){const stock=stockFor($('district').value);$('assignment-preview').textContent=stock?`Assigned stock · Ububiko: ${stockNames[stock]||stock}`:'Choose a district to see the assigned stock.'}
+    function totalsFor(requests){
+      return {total:requests.length,Muhanga:requests.filter(r=>r.stock==='Muhanga').length,Kayonza:requests.filter(r=>r.stock==='Kayonza').length,
+        delivered:requests.filter(r=>['Delivered','Paid'].includes(r.status)).length,pending:requests.filter(r=>['New','Forwarded'].includes(r.status)).length,
+        problem:requests.filter(r=>r.status==='Problem').length,doses:requests.reduce((n,r)=>n+(Number(r.quantity)||0),0),
+        money:requests.reduce((n,r)=>n+(r.payment==='Paid'?Number(r.amountPaid)||0:0),0)};
+    }
+    function dayKeyForTimestamp(timestamp){return timestamp?todayKeyFromDate(new Date(timestamp)):''}
+    function startOfWeekKey(key){const [y,m,d]=key.split('-').map(Number),utc=new Date(Date.UTC(y,m-1,d)),dow=(utc.getUTCDay()+6)%7;utc.setUTCDate(utc.getUTCDate()-dow);return `${utc.getUTCFullYear()}-${String(utc.getUTCMonth()+1).padStart(2,'0')}-${String(utc.getUTCDate()).padStart(2,'0')}`}
+    function renderDashboard(){
+      const today=todayKey(),requests=data.requests.filter(r=>dayKeyForTimestamp(r.createdAt)===today),t=totalsFor(requests);
+      $('today-label').textContent=`Uyu munsi · ${formatDate(today)}`;
+      const items=[['Total requests · Byose',t.total,''],['Zipline Muhanga',t.Muhanga,'green'],['Zipline Kayonza',t.Kayonza,'green'],['Delivered · Byatanzwe',t.delivered,''],['Pending · Bitararangira',t.pending,''],['Problem · Ikibazo',t.problem,'red']];
+      $('today-stats').innerHTML=items.map(([label,count,cls])=>`<div class="stat ${cls}"><span class="label">${label}</span><strong>${count}</strong></div>`).join('');
+      const weekStart=startOfWeekKey(today),monthStart=`${today.slice(0,7)}-01`;
+      const weekCount=data.requests.filter(r=>{const k=dayKeyForTimestamp(r.createdAt);return k>=weekStart&&k<=today}).length;
+      const monthCount=data.requests.filter(r=>{const k=dayKeyForTimestamp(r.createdAt);return k>=monthStart&&k<=today}).length;
+      $('week-stats').innerHTML=`<span><b>${weekCount}</b> requests</span><span>${formatDate(weekStart)} – ${formatDate(today)}</span>`;
+      $('month-stats').innerHTML=`<span><b>${monthCount}</b> requests</span><span>${new Intl.DateTimeFormat('en',{month:'long',timeZone:'Africa/Kigali'}).format(new Date())} ${today.slice(0,4)}</span>`;
+      const recent=[...data.requests].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,3);
+      $('recent-box').innerHTML=`<h3 class="section-title" style="margin-top:0">Recent requests · Ibyifuzo bishya</h3>${recent.length?recent.map(r=>`<div class="client-row"><strong>${escapeHtml(r.name)} <span class="badge">${escapeHtml(r.status)}</span></strong><span>${escapeHtml(r.district)} · ${escapeHtml(stockNames[r.stock]||r.stock)} · ${formatDate(dateOfRequest(r))}</span></div>`).join(''):'<div class="empty"><div class="empty-icon">📋</div>No requests yet. Add your first client request.</div>'}`;
+    }
+    function filteredRequests(){
+      const q=$('search').value.trim().toLocaleLowerCase(),date=$('date-filter').value,stock=$('stock-filter').value,status=$('status-filter').value;
+      return [...data.requests].filter(r=>(!q||[r.name,r.phone,r.district].some(v=>String(v||'').toLocaleLowerCase().includes(q)))&&(date==='all'||dayKeyForTimestamp(r.createdAt)===todayKey())&&(stock==='all'||r.stock===stock)&&(status==='all'||r.status===status)).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+    }
+    function renderRequests(){
+      const requests=filteredRequests();$('request-count').textContent=`${requests.length} shown · ${data.requests.length} total`;
+      $('request-list').innerHTML=requests.length?requests.map(r=>{
+        const time=r.createdAt?new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Kigali',hour:'2-digit',minute:'2-digit'}).format(new Date(r.createdAt)):'';
+        return `<article class="card request-card"><div class="request-top"><h3>${escapeHtml(r.name)}</h3><span class="badge ${escapeHtml(r.status.toLowerCase())}">${escapeHtml(r.status)}</span></div>
+          <div class="request-info"><a href="tel:${encodeURIComponent(r.phone)}">${escapeHtml(r.phone)}</a><br>${escapeHtml(r.district)}${r.sector?` · ${escapeHtml(r.sector)}`:''}<br>${escapeHtml(r.breed)} × ${escapeHtml(r.quantity)} doses · Needed ${formatDate(r.dateNeeded)} ${escapeHtml(r.timeNeeded||'')}<br><span class="badge stock">${escapeHtml(stockNames[r.stock]||r.stock)}</span> <span class="badge">${escapeHtml(r.payment||'Not paid')}</span> <small>Saved ${formatDate(dayKeyForTimestamp(r.createdAt))} ${time}</small></div>
+          <div class="actions"><button class="button small" data-action="forward" data-id="${escapeHtml(r.id)}">Forward WhatsApp</button><a class="button secondary small" href="tel:${encodeURIComponent(r.phone)}">Call</a><a class="button secondary small" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(normalizePhone(r.phone))}">WhatsApp client</a><button class="button secondary small" data-action="edit" data-id="${escapeHtml(r.id)}">Edit</button>
+          <select aria-label="Change status for ${escapeHtml(r.name)}" data-action="status" data-id="${escapeHtml(r.id)}">${statuses.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select><button class="button danger small" data-action="delete" data-id="${escapeHtml(r.id)}">Delete</button></div></article>`;
+      }).join(''):'<div class="card empty"><div class="empty-icon">🔎</div>No matching requests. Try another filter or add a new request.</div>';
+    }
+    function normalizePhone(phone){const digits=String(phone||'').replace(/\D/g,'');return digits.startsWith('0')?`250${digits.slice(1)}`:digits.startsWith('250')?digits:`250${digits}`}
+    function renderClients(){
+      const clients=new Map();data.requests.forEach(r=>{const key=normalizePhone(r.phone);if(!clients.has(key))clients.set(key,{name:r.name,phone:r.phone,requests:[]});clients.get(key).requests.push(r)});
+      const rows=[...clients.values()].sort((a,b)=>a.name.localeCompare(b.name));
+      $('client-list').innerHTML=rows.length?rows.map(c=>`<button class="client-row" type="button" data-client-phone="${escapeHtml(normalizePhone(c.phone))}"><strong>${escapeHtml(c.name)}</strong><span>${escapeHtml(c.phone)} · ${c.requests.length} order${c.requests.length===1?'':'s'}</span></button>`).join(''):'<div class="empty">Clients will appear here after you save requests.</div>';
+    }
+    function clientHistory(phoneKey){
+      const orders=data.requests.filter(r=>normalizePhone(r.phone)===phoneKey).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));if(!orders.length)return;
+      const doses=orders.reduce((sum,r)=>sum+(Number(r.quantity)||0),0);$('client-dialog-title').textContent=orders[0].name;
+      $('client-dialog-body').innerHTML=`<p>${escapeHtml(orders[0].phone)}</p><p><b>Total orders:</b> ${orders.length}<br><b>Total doses:</b> ${doses}<br><b>Last order:</b> ${formatDate(dateOfRequest(orders[0]))}</p><h4>History</h4>${orders.map(r=>`<p>${formatDate(dateOfRequest(r))} · ${escapeHtml(r.breed)} × ${escapeHtml(r.quantity)} · ${escapeHtml(r.status)}</p>`).join('')}`;
+      $('client-dialog').showModal();
+    }
+    function resetForm(){
+      $('request-form').reset();$('request-id').value='';$('quantity').value='1';$('amount-paid').value='0';$('needed-date').value=todayKey();$('needed-time').value='08:00';
+      $('cancel-edit').hidden=true;$('save-request').textContent='Save request · Bika';updateAssignment();
+    }
+    function editRequest(r){
+      $('request-id').value=r.id;$('client-name').value=r.name;$('client-phone').value=r.phone;$('district').value=r.district;$('sector').value=r.sector||'';
+      $('breed').value=r.breed;$('quantity').value=r.quantity;$('needed-date').value=r.dateNeeded;$('needed-time').value=r.timeNeeded;
+      $('payment').value=r.payment||'Not paid';$('amount-paid').value=Number(r.amountPaid)||0;$('note').value=r.note||'';
+      $('cancel-edit').hidden=false;$('save-request').textContent='Update request · Vugurura';updateAssignment();pageTo('new');
+    }
+    function formToRequest(existing){
+      const district=$('district').value;
+      return {...(existing||{}),id:existing?.id||newId(),name:$('client-name').value.trim(),phone:$('client-phone').value.trim(),district,sector:$('sector').value.trim(),stock:stockFor(district),
+        breed:$('breed').value,quantity:Number($('quantity').value),dateNeeded:$('needed-date').value,timeNeeded:$('needed-time').value,payment:$('payment').value,
+        amountPaid:Number($('amount-paid').value)||0,note:$('note').value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),status:existing?.status||'New'};
+    }
+    function validPhone(phone){return /^(?:(?:\+?250)|0)?7\d{8}$/.test(phone.replace(/[\s()-]/g,''))}
+    function handleSubmit(event){
+      event.preventDefault();const phone=$('client-phone').value.trim(),district=$('district').value;
+      if(!validPhone(phone)){alert('Enter a valid Rwanda mobile number, for example 0781234567 or +250781234567.');$('client-phone').focus();return}
+      if(!stockFor(district)){alert('Choose a district that has a stock mapping in Settings.');return}
+      const existing=data.requests.find(r=>r.id===$('request-id').value),candidate=formToRequest(existing);
+      const duplicate=data.requests.some(r=>r.id!==candidate.id&&normalizePhone(r.phone)===normalizePhone(phone)&&r.dateNeeded===candidate.dateNeeded);
+      if(duplicate&&!confirm('This phone already has a request for the same needed date. Save another request anyway?'))return;
+      if(existing)data.requests=data.requests.map(r=>r.id===existing.id?candidate:r);else data.requests.push(candidate);
+      saveData();resetForm();renderAll();showToast(existing?'Request updated.':'Request saved.');pageTo('requests');
+    }
+    function forwardRequest(id){
+      const r=data.requests.find(x=>x.id===id);if(!r)return;
+      const message=`Muraho Zipline ${r.stock},\nClient: ${r.name}, ${r.phone}\nAho ari: ${r.district}, ${r.sector}\nIntanga: ${r.breed} x${r.quantity}\nIgihe: ${formatDate(r.dateNeeded)} ${r.timeNeeded}\nNote: ${r.note||''}`;
+      r.status='Forwarded';r.forwardedAt=new Date().toISOString();saveData();renderAll();
+      window.open(`https://wa.me/?text=${encodeURIComponent(message)}`,'_blank','noopener');showToast('Choose the correct Zipline WhatsApp group manually.');
+    }
+    function setStatus(id,status){
+      const r=data.requests.find(x=>x.id===id);if(!r||!statuses.includes(status))return;r.status=status;if(status==='Paid'){r.payment='Paid';if(!Number(r.amountPaid))r.amountPaid=0}
+      saveData();renderAll();showToast(`Status changed to ${status}.`);
+    }
+    function deleteRequest(id){
+      const r=data.requests.find(x=>x.id===id);if(!r||!confirm(`Delete the request for ${r.name}? This cannot be undone.`))return;
+      data.requests=data.requests.filter(x=>x.id!==id);saveData();renderAll();showToast('Request deleted.');
+    }
+    function requestsForDate(date){return data.requests.filter(r=>dayKeyForTimestamp(r.createdAt)===date)}
+    function makeReport(date){
+      const requests=requestsForDate(date).sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||'')),t=totalsFor(requests);
+      return [`RAPORO ${formatDate(date)}`,`Total requests: ${t.total}`,`Zipline Muhanga: ${t.Muhanga}`,`Zipline Kayonza: ${t.Kayonza}`,`Delivered: ${t.delivered}`,`Pending: ${t.pending}`,`Problem: ${t.problem}`,`Total doses: ${t.doses}`,`Money collected: ${t.money} RWF`,'',...requests.map((r,i)=>`${i+1}. ${r.name} · ${r.phone} · ${r.district}${r.sector?`, ${r.sector}`:''} · ${r.breed} x${r.quantity} · ${r.status}${r.payment==='Paid'?` · ${Number(r.amountPaid)||0} RWF`:''}`)].join('\n');
+    }
+    function renderReport(){if(!$('report-date').value)$('report-date').value=todayKey();$('report-output').textContent=makeReport($('report-date').value)}
+    function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+    function csvCell(value){return `"${String(value??'').replace(/"/g,'""')}"`}
+    function exportCsv(){const fields=['id','createdAt','name','phone','district','sector','stock','breed','quantity','dateNeeded','timeNeeded','payment','amountPaid','status','forwardedAt','note'];const csv=[fields.map(csvCell).join(','),...data.requests.map(r=>fields.map(f=>csvCell(r[f])).join(','))].join('\r\n');downloadFile('intanga-requests.csv','\ufeff'+csv,'text/csv;charset=utf-8')}
+    function renderSettings(){$('district-settings').value=Object.entries(data.settings.stockMap).map(([district,stock])=>`${district},${stock}`).join('\n');$('breed-settings').value=data.settings.breeds.join('\n')}
+    function saveSettings(){
+      const stockMap={};
+      for(const line of $('district-settings').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+        const comma=line.lastIndexOf(','),district=line.slice(0,comma).trim(),stock=line.slice(comma+1).trim();
+        if(comma<1||!district||!['Muhanga','Kayonza'].includes(stock)){alert(`Invalid mapping: "${line}". Use District,Muhanga or District,Kayonza.`);return}
+        if(Object.hasOwn(stockMap,district)){alert(`District "${district}" is listed more than once.`);return}stockMap[district]=stock;
+      }
+      const breeds=[...new Set($('breed-settings').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+      if(!Object.keys(stockMap).length){alert('Add at least one district mapping.');return}if(!breeds.length){alert('Add at least one breed.');return}
+      data.settings={stockMap,breeds};saveData();renderOptions();renderSettings();renderAll();showToast('Settings saved.');
+    }
+    function importBackup(file){
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const parsed=JSON.parse(reader.result);
+          if(!parsed||!Array.isArray(parsed.requests)||!parsed.settings||!parsed.settings.stockMap||!Array.isArray(parsed.settings.breeds))throw new Error('This file is not a valid Intanga Manager backup.');
+          if(!confirm(`Import ${parsed.requests.length} requests? This will replace data on this device.`))return;
+          data={version:1,requests:parsed.requests,settings:parsed.settings};saveData();renderOptions();renderSettings();renderAll();showToast('Backup imported.');
+        }catch(error){alert('Could not import backup: '+error.message)}finally{$('import-json').value=''}
+      };
+      reader.onerror=()=>alert('Could not read the selected backup file.');reader.readAsText(file);
+    }
+    function clearOldData(){
+      const cutoff=new Date();cutoff.setUTCDate(cutoff.getUTCDate()-365);const cutoffKey=todayKeyFromDate(cutoff),old=data.requests.filter(r=>dayKeyForTimestamp(r.createdAt)<cutoffKey);
+      if(!old.length){showToast('No requests older than 365 days.');return}
+      if(!confirm(`Permanently delete ${old.length} requests older than 365 days? Export a backup first if needed.`))return;
+      const ids=new Set(old.map(r=>r.id));data.requests=data.requests.filter(r=>!ids.has(r.id));saveData();renderAll();showToast(`${old.length} old requests deleted.`);
+    }
+    function renderAll(){renderDashboard();renderRequests();renderClients();renderReport()}
+    data=loadData();
+    document.querySelectorAll('.nav-btn').forEach(button=>button.addEventListener('click',()=>pageTo(button.dataset.page)));
+    document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>pageTo(button.dataset.go)));
+    $('district').addEventListener('change',updateAssignment);$('request-form').addEventListener('submit',handleSubmit);
+    $('cancel-edit').addEventListener('click',()=>{resetForm();pageTo('requests')});
+    ['search','date-filter','stock-filter','status-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',renderRequests));
+    $('request-list').addEventListener('click',event=>{
+      const button=event.target.closest('[data-action]');if(!button)return;const {action,id}=button.dataset;
+      if(action==='forward')forwardRequest(id);if(action==='edit'){const r=data.requests.find(x=>x.id===id);if(r)editRequest(r)}if(action==='delete')deleteRequest(id);
+    });
+    $('request-list').addEventListener('change',event=>{const select=event.target.closest('[data-action="status"]');if(select)setStatus(select.dataset.id,select.value)});
+    $('client-list').addEventListener('click',event=>{const button=event.target.closest('[data-client-phone]');if(button)clientHistory(button.dataset.clientPhone)});
+    $('report-date').addEventListener('change',renderReport);
+    $('copy-report').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(makeReport($('report-date').value));showToast('Report copied.')}catch{alert('Copy is not available here. Select and copy the report text manually.')}});
+    $('send-report').addEventListener('click',()=>window.open(`https://wa.me/?text=${encodeURIComponent(makeReport($('report-date').value))}`,'_blank','noopener'));
+    $('download-report').addEventListener('click',()=>downloadFile(`raporo-${$('report-date').value}.txt`,makeReport($('report-date').value),'text/plain;charset=utf-8'));
+    $('save-settings').addEventListener('click',saveSettings);
+    $('export-json').addEventListener('click',()=>downloadFile('intanga-manager-backup.json',JSON.stringify(data,null,2),'application/json'));
+    $('import-json').addEventListener('change',event=>{if(event.target.files?.[0])importBackup(event.target.files[0])});
+    $('export-csv').addEventListener('click',exportCsv);$('clear-old').addEventListener('click',clearOldData);
+    $('report-date').value=todayKey();$('needed-date').value=todayKey();$('needed-time').value='08:00';renderOptions();renderSettings();renderAll();
+    if('serviceWorker'in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.error('Service worker registration failed:',error)));
+  </script>
+</body>
+</html>

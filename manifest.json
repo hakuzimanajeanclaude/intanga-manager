@@ -1,0 +1,16 @@
+{
+  "name": "Intanga Manager",
+  "short_name": "Intanga",
+  "description": "Offline semen order and daily report manager for Rwanda.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#128c7e",
+  "background_color": "#f3f7f6",
+  "icons": [
+    { "src": "./icons/icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
