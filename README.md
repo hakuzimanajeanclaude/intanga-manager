@@ -17,6 +17,10 @@ Offline-first, mobile-friendly progressive web app to record semen requests, for
 
 Calling and WhatsApp forwarding need connectivity and the relevant phone apps. Forwarding prepares a WhatsApp message; select the correct Zipline group manually. Records are stored on this device and do not sync to another phone.
 
+## Paste a client request
+
+On **New request**, paste the client's labeled message into the request-message box and choose **Find client and fill details**. The app reads the farmer name and phone, district, sector, cell, village, vet/inseminator name and phone, semen type, delivery location, and arrival time. It can reuse saved details when the phone number or client name matches an existing record. Review the filled form before saving; the needed date defaults to today and the dose quantity defaults to one. The request card offers **Copy Zipline message** as well as WhatsApp forwarding.
+
 ## Change districts and breeds
 
 In the app, open **Settings**:

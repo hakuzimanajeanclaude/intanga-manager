@@ -35,14 +35,20 @@
     <section class="page" id="page-new" aria-labelledby="new-title">
       <div class="page-heading"><h2 id="new-title">New request · Icyifuzo gishya</h2><p>Fields with * are required.</p></div>
       <form class="card" id="request-form"><input type="hidden" id="request-id"><div class="form-grid">
+        <div class="field span-2"><label for="request-message">Paste client request message · Shyiramo ubutumwa bw'icyifuzo</label><textarea id="request-message" maxlength="3000" placeholder="Paste the message you received, then choose Find client and fill details."></textarea><div class="actions"><button class="button secondary small" id="parse-message" type="button">Find client and fill details</button><button class="button secondary small" id="clear-message" type="button">Clear message</button></div><p class="hint" id="parse-feedback" role="status" aria-live="polite"></p></div>
         <div class="field"><label for="client-name">Client name *</label><input id="client-name" required maxlength="100" autocomplete="name"></div>
         <div class="field"><label for="client-phone">Phone number *</label><input id="client-phone" required inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX"></div>
         <div class="field"><label for="district">District *</label><select id="district" required></select></div>
         <div class="field"><label for="sector">Sector / Village · Umurenge / Umudugudu</label><input id="sector" maxlength="100"></div>
+        <div class="field"><label for="cell">Cell · Akagali</label><input id="cell" maxlength="100"></div>
+        <div class="field"><label for="village">Village · Umudugudu</label><input id="village" maxlength="100"></div>
+        <div class="field"><label for="vet-name">Vet / inseminator name</label><input id="vet-name" maxlength="100"></div>
+        <div class="field"><label for="vet-phone">Vet / inseminator phone</label><input id="vet-phone" maxlength="40" inputmode="tel"></div>
         <div class="field"><label for="breed">Breed · Ubwoko</label><select id="breed"></select></div>
         <div class="field"><label for="quantity">Quantity doses · Ingano</label><input id="quantity" type="number" min="1" step="1" value="1" required></div>
         <div class="field"><label for="needed-date">Date needed · Itariki</label><input id="needed-date" type="date" required></div>
         <div class="field"><label for="needed-time">Time needed · Isaha</label><input id="needed-time" type="time" required></div>
+        <div class="field span-2"><label for="delivery-location">Delivery location · Aho zigezwa</label><input id="delivery-location" maxlength="200"></div>
         <div class="field"><label for="payment">Payment · Yishyuye?</label><select id="payment"><option value="Not paid">Not paid · Ntiyishyura</option><option value="Paid">Paid · Yishyuye</option></select></div>
         <div class="field span-2"><label for="amount-paid">Amount paid · Amafaranga (RWF)</label><input id="amount-paid" type="number" min="0" step="1" value="0"></div>
         <div class="field span-2"><label for="note">Note · Icyitonderwa</label><textarea id="note" maxlength="500"></textarea></div>
@@ -151,12 +157,73 @@
       $('request-list').innerHTML=requests.length?requests.map(r=>{
         const time=r.createdAt?new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Kigali',hour:'2-digit',minute:'2-digit'}).format(new Date(r.createdAt)):'';
         return `<article class="card request-card"><div class="request-top"><h3>${escapeHtml(r.name)}</h3><span class="badge ${escapeHtml(r.status.toLowerCase())}">${escapeHtml(r.status)}</span></div>
-          <div class="request-info"><a href="tel:${encodeURIComponent(r.phone)}">${escapeHtml(r.phone)}</a><br>${escapeHtml(r.district)}${r.sector?` · ${escapeHtml(r.sector)}`:''}<br>${escapeHtml(r.breed)} × ${escapeHtml(r.quantity)} doses · Needed ${formatDate(r.dateNeeded)} ${escapeHtml(r.timeNeeded||'')}<br><span class="badge stock">${escapeHtml(stockNames[r.stock]||r.stock)}</span> <span class="badge">${escapeHtml(r.payment||'Not paid')}</span> <small>Saved ${formatDate(dayKeyForTimestamp(r.createdAt))} ${time}</small></div>
-          <div class="actions"><button class="button small" data-action="forward" data-id="${escapeHtml(r.id)}">Forward WhatsApp</button><a class="button secondary small" href="tel:${encodeURIComponent(r.phone)}">Call</a><a class="button secondary small" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(normalizePhone(r.phone))}">WhatsApp client</a><button class="button secondary small" data-action="edit" data-id="${escapeHtml(r.id)}">Edit</button>
+          <div class="request-info"><a href="tel:${encodeURIComponent(r.phone)}">${escapeHtml(r.phone)}</a><br>${escapeHtml(r.district)}${r.sector?` · ${escapeHtml(r.sector)}`:''}${r.cell?` · ${escapeHtml(r.cell)}`:''}${r.village?` · ${escapeHtml(r.village)}`:''}<br>${escapeHtml(r.breed)} × ${escapeHtml(r.quantity)} doses · Needed ${formatDate(r.dateNeeded)} ${escapeHtml(r.timeNeeded||'')}${r.deliveryLocation?`<br>Deliver to: ${escapeHtml(r.deliveryLocation)}`:''}${r.vetName?`<br>Vet: ${escapeHtml(r.vetName)}${r.vetPhone?` · ${escapeHtml(r.vetPhone)}`:''}`:''}<br><span class="badge stock">${escapeHtml(stockNames[r.stock]||r.stock)}</span> <span class="badge">${escapeHtml(r.payment||'Not paid')}</span> <small>Saved ${formatDate(dayKeyForTimestamp(r.createdAt))} ${time}</small></div>
+          <div class="actions"><button class="button small" data-action="forward" data-id="${escapeHtml(r.id)}">Forward WhatsApp</button><button class="button secondary small" data-action="copy" data-id="${escapeHtml(r.id)}">Copy Zipline message</button><a class="button secondary small" href="tel:${encodeURIComponent(r.phone)}">Call</a><a class="button secondary small" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(normalizePhone(r.phone))}">WhatsApp client</a><button class="button secondary small" data-action="edit" data-id="${escapeHtml(r.id)}">Edit</button>
           <select aria-label="Change status for ${escapeHtml(r.name)}" data-action="status" data-id="${escapeHtml(r.id)}">${statuses.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select><button class="button danger small" data-action="delete" data-id="${escapeHtml(r.id)}">Delete</button></div></article>`;
       }).join(''):'<div class="card empty"><div class="empty-icon">🔎</div>No matching requests. Try another filter or add a new request.</div>';
     }
     function normalizePhone(phone){const digits=String(phone||'').replace(/\D/g,'');return digits.startsWith('0')?`250${digits.slice(1)}`:digits.startsWith('250')?digits:`250${digits}`}
+    function normalizeMessageLabel(label){return label.toLocaleLowerCase().replace(/[^a-z0-9']/g,'').replace(/'/g,'')}
+    const requestMessageLabels=new Map([
+      ["amazina y'umworozi",'name'],['farmer name','name'],['client name','name'],
+      ['telefone','phone'],['phone','phone'],['phone number','phone'],
+      ['akarere','district'],['district','district'],['umurenge','sector'],['sector','sector'],
+      ['akagali','cell'],['cell','cell'],["n'umudugudu",'village'],['umudugudu','village'],['village','village'],
+      ['vet name','vetName'],['veterinarian name','vetName'],
+      ["tel. y'uri buzitere",'vetPhone'],['vet phone','vetPhone'],['inseminator phone','vetPhone'],
+      ["ubwoko bw'intanga",'breed'],['semen type','breed'],['breed','breed'],
+      ['aho zigezwa','deliveryLocation'],['delivery location','deliveryLocation'],['delivery place','deliveryLocation'],
+      ['isaha nshaka ko zingereraho','timeNeeded'],['arrival time','timeNeeded'],['delivery time','timeNeeded'],['time needed','timeNeeded']
+    ].map(([label,field])=>[normalizeMessageLabel(label),field]));
+    function parseMessageTime(value){
+      const match=value.match(/(?:^|\D)([01]?\d|2[0-3])(?::|h)([0-5]\d)(?:\s*(am|pm))?/i);if(!match)return '';
+      let hour=Number(match[1]);const minute=Number(match[2]),meridiem=match[3]?.toLowerCase();
+      if(meridiem){if(hour<1||hour>12)return '';hour=hour%12+(meridiem==='pm'?12:0)}
+      return `${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;
+    }
+    function findOption(select,value){
+      return [...select.options].find(option=>option.value.toLocaleLowerCase()===value.toLocaleLowerCase())?.value||
+        [...select.options].find(option=>option.textContent.trim().toLocaleLowerCase()===value.toLocaleLowerCase())?.value||'';
+    }
+    function applyRequestMessage(){
+      const fields={};
+      for(const line of $('request-message').value.split(/\r?\n/)){
+        const match=line.match(/^\s*(?:\d+[.)]\s*)?[-*•]?\s*([^:]+?)\s*:\s*(.*?)\s*$/u);if(!match)continue;
+        const field=requestMessageLabels.get(normalizeMessageLabel(match[1])),value=match[2].trim();if(field&&value)fields[field]=value;
+      }
+      const client=data.requests.find(r=>fields.phone&&r.phone&&normalizePhone(r.phone)===normalizePhone(fields.phone))||
+        data.requests.find(r=>fields.name&&r.name?.trim().toLocaleLowerCase()===fields.name.toLocaleLowerCase());
+      const clientFields=['name','phone','district','sector','cell','village','vetName','vetPhone','breed','deliveryLocation','timeNeeded'];
+      if(client)for(const field of clientFields)if(!fields[field]&&client[field])fields[field]=field==='timeNeeded'?client.timeNeeded:client[field];
+      let filled=0;
+      for(const field of clientFields){
+        if(!fields[field])continue;
+        if(field==='district'){
+          const value=findOption($('district'),fields[field]);if(!value)continue;$('district').value=value;updateAssignment();
+        }else if(field==='breed'){
+          let value=findOption($('breed'),fields[field]);
+          if(!value){const option=document.createElement('option');option.value=fields[field];option.textContent=fields[field];$('breed').append(option);value=option.value}
+          $('breed').value=value;
+        }else if(field==='timeNeeded'){
+          const value=parseMessageTime(fields[field]);if(!value)continue;$('needed-time').value=value;
+        }else{
+          const inputId={name:'client-name',phone:'client-phone',sector:'sector',cell:'cell',village:'village',vetName:'vet-name',vetPhone:'vet-phone',deliveryLocation:'delivery-location'}[field];
+          $(inputId).value=fields[field];
+        }
+        filled++;
+      }
+      $('parse-feedback').textContent=filled?`${filled} detail${filled===1?'':'s'} filled${client?' from the saved client record':''}. Check the form, then save the request.`:'No supported details found. Check that the message has labels followed by a colon.';
+    }
+    function makeForwardMessage(r){
+      const location=[r.district,r.sector,r.cell,r.village].filter(Boolean).join(', ');
+      const vet=[r.vetName,r.vetPhone].filter(Boolean).join(', ');
+      return [`Muraho Zipline ${r.stock},`,`Client: ${r.name}, ${r.phone}`,`Aho ari: ${location}`,vet?`Vet / inseminator: ${vet}`:'',`Intanga: ${r.breed} x${r.quantity}`,r.deliveryLocation?`Aho zigezwa: ${r.deliveryLocation}`:'',`Igihe: ${formatDate(r.dateNeeded)} ${r.timeNeeded}`,`Note: ${r.note||''}`].filter(Boolean).join('\n');
+    }
+    async function copyForwardMessage(id){
+      const r=data.requests.find(x=>x.id===id);if(!r)return;
+      try{await navigator.clipboard.writeText(makeForwardMessage(r));showToast('Zipline message copied.')}
+      catch{alert('Copy is not available here. Open Forward WhatsApp or select and copy the message manually.')}
+    }
     function renderClients(){
       const clients=new Map();data.requests.forEach(r=>{const key=normalizePhone(r.phone);if(!clients.has(key))clients.set(key,{name:r.name,phone:r.phone,requests:[]});clients.get(key).requests.push(r)});
       const rows=[...clients.values()].sort((a,b)=>a.name.localeCompare(b.name));
@@ -169,18 +236,21 @@
       $('client-dialog').showModal();
     }
     function resetForm(){
-      $('request-form').reset();$('request-id').value='';$('quantity').value='1';$('amount-paid').value='0';$('needed-date').value=todayKey();$('needed-time').value='08:00';
+      $('request-form').reset();$('request-id').value='';$('quantity').value='1';$('amount-paid').value='0';$('needed-date').value=todayKey();$('needed-time').value='08:00';$('parse-feedback').textContent='';
       $('cancel-edit').hidden=true;$('save-request').textContent='Save request · Bika';updateAssignment();
     }
     function editRequest(r){
-      $('request-id').value=r.id;$('client-name').value=r.name;$('client-phone').value=r.phone;$('district').value=r.district;$('sector').value=r.sector||'';
+      $('request-id').value=r.id;$('client-name').value=r.name;$('client-phone').value=r.phone;$('district').value=r.district;$('sector').value=r.sector||'';$('cell').value=r.cell||'';$('village').value=r.village||'';
+      $('vet-name').value=r.vetName||'';$('vet-phone').value=r.vetPhone||'';$('delivery-location').value=r.deliveryLocation||'';
+      if(!findOption($('breed'),r.breed)){const option=document.createElement('option');option.value=r.breed;option.textContent=r.breed;$('breed').append(option)}
       $('breed').value=r.breed;$('quantity').value=r.quantity;$('needed-date').value=r.dateNeeded;$('needed-time').value=r.timeNeeded;
       $('payment').value=r.payment||'Not paid';$('amount-paid').value=Number(r.amountPaid)||0;$('note').value=r.note||'';
       $('cancel-edit').hidden=false;$('save-request').textContent='Update request · Vugurura';updateAssignment();pageTo('new');
     }
     function formToRequest(existing){
       const district=$('district').value;
-      return {...(existing||{}),id:existing?.id||newId(),name:$('client-name').value.trim(),phone:$('client-phone').value.trim(),district,sector:$('sector').value.trim(),stock:stockFor(district),
+      return {...(existing||{}),id:existing?.id||newId(),name:$('client-name').value.trim(),phone:$('client-phone').value.trim(),district,sector:$('sector').value.trim(),cell:$('cell').value.trim(),village:$('village').value.trim(),
+        vetName:$('vet-name').value.trim(),vetPhone:$('vet-phone').value.trim(),deliveryLocation:$('delivery-location').value.trim(),stock:stockFor(district),
         breed:$('breed').value,quantity:Number($('quantity').value),dateNeeded:$('needed-date').value,timeNeeded:$('needed-time').value,payment:$('payment').value,
         amountPaid:Number($('amount-paid').value)||0,note:$('note').value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),status:existing?.status||'New'};
     }
@@ -197,7 +267,7 @@
     }
     function forwardRequest(id){
       const r=data.requests.find(x=>x.id===id);if(!r)return;
-      const message=`Muraho Zipline ${r.stock},\nClient: ${r.name}, ${r.phone}\nAho ari: ${r.district}, ${r.sector}\nIntanga: ${r.breed} x${r.quantity}\nIgihe: ${formatDate(r.dateNeeded)} ${r.timeNeeded}\nNote: ${r.note||''}`;
+      const message=makeForwardMessage(r);
       r.status='Forwarded';r.forwardedAt=new Date().toISOString();saveData();renderAll();
       window.open(`https://wa.me/?text=${encodeURIComponent(message)}`,'_blank','noopener');showToast('Choose the correct Zipline WhatsApp group manually.');
     }
@@ -217,7 +287,7 @@
     function renderReport(){if(!$('report-date').value)$('report-date').value=todayKey();$('report-output').textContent=makeReport($('report-date').value)}
     function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
     function csvCell(value){return `"${String(value??'').replace(/"/g,'""')}"`}
-    function exportCsv(){const fields=['id','createdAt','name','phone','district','sector','stock','breed','quantity','dateNeeded','timeNeeded','payment','amountPaid','status','forwardedAt','note'];const csv=[fields.map(csvCell).join(','),...data.requests.map(r=>fields.map(f=>csvCell(r[f])).join(','))].join('\r\n');downloadFile('intanga-requests.csv','\ufeff'+csv,'text/csv;charset=utf-8')}
+    function exportCsv(){const fields=['id','createdAt','name','phone','district','sector','cell','village','vetName','vetPhone','stock','breed','quantity','dateNeeded','timeNeeded','deliveryLocation','payment','amountPaid','status','forwardedAt','note'];const csv=[fields.map(csvCell).join(','),...data.requests.map(r=>fields.map(f=>csvCell(r[f])).join(','))].join('\r\n');downloadFile('intanga-requests.csv','\ufeff'+csv,'text/csv;charset=utf-8')}
     function renderSettings(){$('district-settings').value=Object.entries(data.settings.stockMap).map(([district,stock])=>`${district},${stock}`).join('\n');$('breed-settings').value=data.settings.breeds.join('\n')}
     function saveSettings(){
       const stockMap={};
@@ -253,11 +323,12 @@
     document.querySelectorAll('.nav-btn').forEach(button=>button.addEventListener('click',()=>pageTo(button.dataset.page)));
     document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>pageTo(button.dataset.go)));
     $('district').addEventListener('change',updateAssignment);$('request-form').addEventListener('submit',handleSubmit);
+    $('parse-message').addEventListener('click',applyRequestMessage);$('clear-message').addEventListener('click',()=>{$('request-message').value='';$('parse-feedback').textContent=''});
     $('cancel-edit').addEventListener('click',()=>{resetForm();pageTo('requests')});
     ['search','date-filter','stock-filter','status-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',renderRequests));
     $('request-list').addEventListener('click',event=>{
       const button=event.target.closest('[data-action]');if(!button)return;const {action,id}=button.dataset;
-      if(action==='forward')forwardRequest(id);if(action==='edit'){const r=data.requests.find(x=>x.id===id);if(r)editRequest(r)}if(action==='delete')deleteRequest(id);
+      if(action==='forward')forwardRequest(id);if(action==='copy')copyForwardMessage(id);if(action==='edit'){const r=data.requests.find(x=>x.id===id);if(r)editRequest(r)}if(action==='delete')deleteRequest(id);
     });
     $('request-list').addEventListener('change',event=>{const select=event.target.closest('[data-action="status"]');if(select)setStatus(select.dataset.id,select.value)});
     $('client-list').addEventListener('click',event=>{const button=event.target.closest('[data-client-phone]');if(button)clientHistory(button.dataset.clientPhone)});
