@@ -21,6 +21,8 @@ Calling and WhatsApp forwarding need connectivity and the relevant phone apps. F
 
 On **New request**, paste the full message into the request-message box and choose **Parse message into fields**. It recognizes common labels including `Farmer name` (also `Fatmer name`), `Phone number`, `District`, `Sector`, `Cell`, `Village`, `Breed`, `Vet name`, `Vet telphone`, `Aho ufatira`, `Isaha`, and `Amaherena`. A breed line such as `dose 1 ya large white` fills both dose count and breed; `07h30 PM` is converted to 19:30. It can reuse saved client details when the phone number or name matches an existing record. A client phone may be left blank. Review the filled form, add any missing required details, and tap **Save request**; parsing does not save until you confirm. The needed date defaults to today, and the request card's **Copy Zipline message**, WhatsApp forward, reports, and CSV export include pig ear tags.
 
+The night report shows Zipline stock counts, each request's stock and status with client/delivery details, and money collected; it omits pending totals and semen/dose summaries. Marking a request paid sets its amount to a fixed 6,500 RWF, which is used in the report.
+
 After an app update, open the site while online and reload it once to refresh the offline app cache.
 
 ## Change districts and breeds
