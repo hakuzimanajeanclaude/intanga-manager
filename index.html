@@ -51,7 +51,7 @@
         <div class="field span-2"><label for="delivery-location">Delivery location · Aho zigezwa</label><input id="delivery-location" maxlength="200"></div>
         <div class="field span-2"><label for="pig-ear-tags">Pig ear tag(s) · Amaherena</label><input id="pig-ear-tags" maxlength="200" placeholder="For example: 10"></div>
         <div class="field"><label for="payment">Payment · Yishyuye?</label><select id="payment"><option value="Not paid">Not paid · Ntiyishyura</option><option value="Paid">Paid · Yishyuye</option></select></div>
-        <div class="field span-2"><label for="amount-paid">Amount paid · Amafaranga (RWF)</label><input id="amount-paid" type="number" min="0" step="1" value="0"></div>
+        <div class="field span-2"><label for="amount-paid">Amount when paid · Amafaranga (RWF)</label><input id="amount-paid" type="number" value="0" readonly><p class="hint">Fixed at 6,500 RWF for each paid request.</p></div>
         <div class="field span-2"><label for="note">Note · Icyitonderwa</label><textarea id="note" maxlength="500"></textarea></div>
       </div><div class="field"><div class="assigned" id="assignment-preview">Choose a district to see the assigned stock.</div></div>
       <button class="button full" type="submit" id="save-request">Save request · Bika</button><button class="button secondary full" type="button" id="cancel-edit" hidden>Cancel edit</button></form>
@@ -84,6 +84,7 @@
   <script>
     'use strict';
     const STORAGE_KEY = 'intanga_v1';
+    const PAID_AMOUNT_RWF = 6500;
     const statuses = ['New', 'Forwarded', 'Delivered', 'Paid', 'Problem', 'Cancelled'];
     // Edit defaults here; district-to-stock routing and available breeds are configurable in Settings too.
     const defaultStockMap = { Muhanga:'Muhanga',Kamonyi:'Muhanga',Ruhango:'Muhanga',Nyanza:'Muhanga',Karongi:'Muhanga',Kayonza:'Kayonza',Rwamagana:'Kayonza',Ngoma:'Kayonza',Gatsibo:'Kayonza',Kirehe:'Kayonza',Bugesera:'Kayonza' };
@@ -132,8 +133,9 @@
       return {total:requests.length,Muhanga:requests.filter(r=>r.stock==='Muhanga').length,Kayonza:requests.filter(r=>r.stock==='Kayonza').length,
         delivered:requests.filter(r=>['Delivered','Paid'].includes(r.status)).length,pending:requests.filter(r=>['New','Forwarded'].includes(r.status)).length,
         problem:requests.filter(r=>r.status==='Problem').length,doses:requests.reduce((n,r)=>n+(Number(r.quantity)||0),0),
-        money:requests.reduce((n,r)=>n+(r.payment==='Paid'?Number(r.amountPaid)||0:0),0)};
+        money:requests.filter(r=>r.payment==='Paid').length*PAID_AMOUNT_RWF};
     }
+    function syncPaidAmount(){ $('amount-paid').value=$('payment').value==='Paid'?String(PAID_AMOUNT_RWF):'0' }
     function dayKeyForTimestamp(timestamp){return timestamp?todayKeyFromDate(new Date(timestamp)):''}
     function startOfWeekKey(key){const [y,m,d]=key.split('-').map(Number),utc=new Date(Date.UTC(y,m-1,d)),dow=(utc.getUTCDay()+6)%7;utc.setUTCDate(utc.getUTCDate()-dow);return `${utc.getUTCFullYear()}-${String(utc.getUTCMonth()+1).padStart(2,'0')}-${String(utc.getUTCDate()).padStart(2,'0')}`}
     function renderDashboard(){
@@ -262,7 +264,7 @@
       $('vet-name').value=r.vetName||'';$('vet-phone').value=r.vetPhone||'';$('delivery-location').value=r.deliveryLocation||'';$('pig-ear-tags').value=r.pigEarTags||'';
       if(!findOption($('breed'),r.breed)){const option=document.createElement('option');option.value=r.breed;option.textContent=r.breed;$('breed').append(option)}
       $('breed').value=r.breed;$('quantity').value=r.quantity;$('needed-date').value=r.dateNeeded;$('needed-time').value=r.timeNeeded;
-      $('payment').value=r.payment||'Not paid';$('amount-paid').value=Number(r.amountPaid)||0;$('note').value=r.note||'';
+      $('payment').value=r.payment||'Not paid';syncPaidAmount();$('note').value=r.note||'';
       $('cancel-edit').hidden=false;$('save-request').textContent='Update request · Vugurura';updateAssignment();pageTo('new');
     }
     function formToRequest(existing){
@@ -270,7 +272,7 @@
       return {...(existing||{}),id:existing?.id||newId(),name:$('client-name').value.trim(),phone:$('client-phone').value.trim(),district,sector:$('sector').value.trim(),cell:$('cell').value.trim(),village:$('village').value.trim(),
         vetName:$('vet-name').value.trim(),vetPhone:$('vet-phone').value.trim(),deliveryLocation:$('delivery-location').value.trim(),pigEarTags:$('pig-ear-tags').value.trim(),stock:stockFor(district),
         breed:$('breed').value,quantity:Number($('quantity').value),dateNeeded:$('needed-date').value,timeNeeded:$('needed-time').value,payment:$('payment').value,
-        amountPaid:Number($('amount-paid').value)||0,note:$('note').value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),status:existing?.status||'New'};
+        amountPaid:$('payment').value==='Paid'?PAID_AMOUNT_RWF:0,note:$('note').value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),status:existing?.status||'New'};
     }
     function validPhone(phone){return /^(?:(?:\+?250)|0)?7\d{8}$/.test(phone.replace(/[\s()-]/g,''))}
     function handleSubmit(event){
@@ -290,7 +292,7 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(message)}`,'_blank','noopener');showToast('Choose the correct Zipline WhatsApp group manually.');
     }
     function setStatus(id,status){
-      const r=data.requests.find(x=>x.id===id);if(!r||!statuses.includes(status))return;r.status=status;if(status==='Paid'){r.payment='Paid';if(!Number(r.amountPaid))r.amountPaid=0}
+      const r=data.requests.find(x=>x.id===id);if(!r||!statuses.includes(status))return;r.status=status;if(status==='Paid'){r.payment='Paid';r.amountPaid=PAID_AMOUNT_RWF}
       saveData();renderAll();showToast(`Status changed to ${status}.`);
     }
     function deleteRequest(id){
@@ -300,7 +302,7 @@
     function requestsForDate(date){return data.requests.filter(r=>dayKeyForTimestamp(r.createdAt)===date)}
     function makeReport(date){
       const requests=requestsForDate(date).sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||'')),t=totalsFor(requests);
-      return [`RAPORO ${formatDate(date)}`,`Total requests: ${t.total}`,`Zipline Muhanga: ${t.Muhanga}`,`Zipline Kayonza: ${t.Kayonza}`,`Delivered: ${t.delivered}`,`Pending: ${t.pending}`,`Problem: ${t.problem}`,`Total doses: ${t.doses}`,`Money collected: ${t.money} RWF`,'',...requests.map((r,i)=>`${i+1}. ${r.name}${r.phone?` · ${r.phone}`:''} · ${r.district}${r.sector?`, ${r.sector}`:''}${r.cell?`, ${r.cell}`:''}${r.village?`, ${r.village}`:''} · ${r.breed} x${r.quantity}${r.pigEarTags?` · Amaherena: ${r.pigEarTags}`:''}${r.vetName?` · Vet: ${r.vetName}${r.vetPhone?` ${r.vetPhone}`:''}`:''}${r.deliveryLocation?` · Delivery: ${r.deliveryLocation}`:''} · ${r.timeNeeded||''} · ${r.status}${r.payment==='Paid'?` · ${Number(r.amountPaid)||0} RWF`:''}`)].join('\n');
+      return [`RAPORO ${formatDate(date)}`,`Zipline Muhanga: ${t.Muhanga}`,`Zipline Kayonza: ${t.Kayonza}`,`Money collected: ${t.money} RWF`,'',...requests.map((r,i)=>`${i+1}. ${stockNames[r.stock]||r.stock} · ${r.status} · ${r.name}${r.phone?` · ${r.phone}`:''} · ${r.district}${r.sector?`, ${r.sector}`:''}${r.cell?`, ${r.cell}`:''}${r.village?`, ${r.village}`:''}${r.pigEarTags?` · Amaherena: ${r.pigEarTags}`:''}${r.vetName?` · Vet: ${r.vetName}${r.vetPhone?` ${r.vetPhone}`:''}`:''}${r.deliveryLocation?` · Delivery: ${r.deliveryLocation}`:''} · ${r.timeNeeded||''}${r.payment==='Paid'?` · ${PAID_AMOUNT_RWF} RWF paid`:''}`)].join('\n');
     }
     function renderReport(){if(!$('report-date').value)$('report-date').value=todayKey();$('report-output').textContent=makeReport($('report-date').value)}
     function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -341,6 +343,7 @@
     document.querySelectorAll('.nav-btn').forEach(button=>button.addEventListener('click',()=>pageTo(button.dataset.page)));
     document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>pageTo(button.dataset.go)));
     $('district').addEventListener('change',updateAssignment);$('request-form').addEventListener('submit',handleSubmit);
+    $('payment').addEventListener('change',syncPaidAmount);
     $('parse-message').addEventListener('click',applyRequestMessage);$('clear-message').addEventListener('click',()=>{$('request-message').value='';$('parse-feedback').textContent=''});
     $('cancel-edit').addEventListener('click',()=>{resetForm();pageTo('requests')});
     ['search','date-filter','stock-filter','status-filter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',renderRequests));
